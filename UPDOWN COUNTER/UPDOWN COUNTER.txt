@@ -1,0 +1,81 @@
+TEST BENCH 
+module up_down_counter_tb;
+
+reg clk;
+reg enable;
+reg up_down;
+
+wire [3:0] q;
+
+up_down_counter uut (
+    .clk(clk),
+    .enable(enable),
+    .up_down(up_down),
+    .q(q)
+);
+
+always #5 clk = ~clk;
+
+initial
+begin
+    $dumpfile("counter.vcd");
+    $dumpvars(0, up_down_counter_tb);
+
+    clk = 0;
+    enable = 0;
+    up_down = 0;
+
+   
+    uut.q = 4'b0000;
+
+  
+    enable = 1;
+    up_down = 0;
+
+    #50;
+
+    up_down = 1;
+
+    #50;
+
+    enable = 0;
+
+    #30;
+
+    enable = 1;
+    up_down = 0;
+
+    #30;
+
+    $finish;
+end
+
+initial
+begin
+    $monitor("Time=%0t | Enable=%b | UP_DOWN=%b | Q=%b",
+              $time, enable, up_down, q);
+end
+
+endmodule  
+
+DESIGN
+
+module up_down_counter (
+    input clk,
+    input enable,
+    input up_down,
+    output reg [3:0] q
+);
+
+always @(posedge clk)
+begin
+    if (enable)
+    begin
+        if (up_down == 1'b0)
+            q <= q + 1'b1;  // UP Counter
+        else
+            q <= q - 1'b1;  // DOWN Counter
+    end
+end
+
+endmodule
