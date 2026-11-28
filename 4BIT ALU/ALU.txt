@@ -1,0 +1,151 @@
+TEST BENCH 
+module adder_subtractor_tb;
+
+reg [3:0] A, B;
+reg Cin, O;
+reg S0, S1;
+
+wire [3:0] D;
+wire Cout;
+
+adder_subtractor uut(
+    .A(A),
+    .B(B),
+    .Cin(Cin),
+    .O(O),
+    .S0(S0),
+    .S1(S1),
+    .D(D),
+    .Cout(Cout)
+);
+
+initial begin
+
+    $dumpfile("dump.vcd");
+    $dumpvars(0, adder_subtractor_tb);
+
+    A = 4'b0101;
+    B = 4'b0011;
+    Cin = 0;
+    O = 0;
+
+    S1=0; S0=0; #10;
+    S1=0; S0=1; #10;
+    S1=1; S0=0; #10;
+    S1=1; S0=1; #10;
+
+    A = 4'b1001;
+    B = 4'b0010;
+    Cin = 1;
+    O = 1;
+
+    S1=0; S0=0; #10;
+    S1=0; S0=1; #10;
+    S1=1; S0=0; #10;
+    S1=1; S0=1; #10;
+
+    $finish;
+
+end
+
+initial begin
+    $monitor("A=%b B=%b Cin=%b O=%b S1=%b S0=%b D=%b Cout=%b",
+              A,B,Cin,O,S1,S0,D,Cout);
+end
+
+endmodule
+
+DESIGN
+module mux4_1(
+    input [3:0] I,
+    input [1:0] S,
+    output reg Y
+);
+
+always @(*) begin
+    case(S)
+        2'b00: Y = I[0];
+        2'b01: Y = I[1];
+        2'b10: Y = I[2];
+        2'b11: Y = I[3];
+    endcase
+end
+
+endmodule
+
+
+module full_adder(
+    input A, B, Cin,
+    output Sum, Carry
+);
+
+assign Sum = A ^ B ^ Cin;
+
+assign Carry = (A & B) | (B & Cin) | (A & Cin);
+
+endmodule
+
+
+module adder_subtractor(
+    input [3:0] A,
+    input [3:0] B,
+    input Cin,
+    input O,
+    input S0, S1,
+    output [3:0] D,
+    output Cout
+);
+
+wire [1:0] S;
+wire [3:0] M;
+wire [3:0] C;
+
+assign S = {S1, S0};
+
+genvar i;
+
+generate
+    for(i=0; i<4; i=i+1) begin
+
+        mux4_1 mux(
+            .I({~O, O, ~B[i], B[i]}),
+            .S(S),
+            .Y(M[i])
+        );
+
+    end
+endgenerate
+
+full_adder FA0(
+    .A(A[0]),
+    .B(M[0]),
+    .Cin(Cin),
+    .Sum(D[0]),
+    .Carry(C[0])
+);
+
+full_adder FA1(
+    .A(A[1]),
+    .B(M[1]),
+    .Cin(C[0]),
+    .Sum(D[1]),
+    .Carry(C[1])
+);
+
+full_adder FA2(
+    .A(A[2]),
+    .B(M[2]),
+    .Cin(C[1]),
+    .Sum(D[2]),
+    .Carry(C[2])
+);
+
+full_adder FA3(
+    .A(A[3]),
+    .B(M[3]),
+    .Cin(C[2]),
+    .Sum(D[3]),
+    .Carry(Cout)
+);
+
+endmodule
