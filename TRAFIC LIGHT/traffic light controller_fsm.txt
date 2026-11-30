@@ -1,0 +1,79 @@
+Design.sv:
+
+module traffic_light_ryg (
+  input clk,
+  input reset,
+  output reg [2:0] light 
+);
+
+  parameter RED_STATE    = 2'b00;
+  parameter GREEN_STATE  = 2'b01;
+  parameter YELLOW_STATE = 2'b10;
+
+  parameter RED    = 3'b100;
+  parameter YELLOW = 3'b010;
+  parameter GREEN  = 3'b001;
+
+  reg [1:0] state, next_state;
+
+  always @(posedge clk or posedge reset) begin
+    if (reset)
+      state <= RED_STATE;
+    else
+      state <= next_state;
+  end
+
+  always @(*) begin
+    case (state)
+      RED_STATE:    next_state = GREEN_STATE;
+      GREEN_STATE:  next_state = YELLOW_STATE;
+      YELLOW_STATE: next_state = RED_STATE;
+      default:      next_state = RED_STATE;
+    endcase
+  end
+
+  always @(*) begin
+    case (state)
+      RED_STATE:    light = RED;
+      GREEN_STATE:  light = GREEN;
+      YELLOW_STATE: light = YELLOW;
+      default:      light = RED;
+    endcase
+  end
+
+endmodule
+
+Test Bench:
+
+module traffic_light_ryg_tb;
+  reg clk;
+  reg reset;
+  wire [2:0] light;
+
+  traffic_light_ryg uut (
+    .clk(clk),
+    .reset(reset),
+    .light(light)
+  );
+
+  always #5 clk = ~clk;
+
+  initial begin
+    $dumpfile("dump.vcd");
+    $dumpvars(0, traffic_light_ryg_tb);
+
+    clk = 0;
+    reset = 1;
+
+    #12 reset = 0;
+
+    repeat (7) begin
+      @(posedge clk);
+      #1;
+      $display("Time=%0t | Light=%b", $time, light);
+    end
+
+    #20 $finish;
+  end
+
+endmodule
